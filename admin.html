@@ -19,7 +19,8 @@
     .panel.active { display:block; }
     .bar { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:10px; }
     .bar h2 { font-size:22px; color:var(--navy); }
-    .item-table { width:100%; border-collapse:collapse; background:#fff; border-radius:14px; overflow:hidden; box-shadow:var(--shadow-sm); }
+    .table-wrap { overflow-x:auto; -webkit-overflow-scrolling:touch; border-radius:14px; box-shadow:var(--shadow-sm); background:#fff; }
+    .item-table { width:100%; min-width:520px; border-collapse:collapse; background:#fff; border-radius:14px; overflow:hidden; }
     .item-table th, .item-table td { text-align:left; padding:12px 14px; border-bottom:1px solid var(--line); font-size:14px; }
     .item-table th { background:var(--bg); color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.5px; }
     .item-table tr:last-child td { border-bottom:none; }
@@ -94,10 +95,12 @@
           <h2>Phones (<span id="phoneCount">0</span>)</h2>
           <button class="btn btn-primary btn-sm" onclick="openEditor('phones')">+ Add Phone</button>
         </div>
-        <table class="item-table">
-          <thead><tr><th>Name</th><th>Brand</th><th>Condition</th><th>Price</th><th>Featured</th><th></th></tr></thead>
-          <tbody id="phoneRows"></tbody>
-        </table>
+        <div class="table-wrap">
+          <table class="item-table">
+            <thead><tr><th>Name</th><th>Brand</th><th>Condition</th><th>Price</th><th>Featured</th><th></th></tr></thead>
+            <tbody id="phoneRows"></tbody>
+          </table>
+        </div>
       </div>
 
       <!-- Accessories -->
@@ -106,10 +109,12 @@
           <h2>Accessories (<span id="accCount">0</span>)</h2>
           <button class="btn btn-primary btn-sm" onclick="openEditor('accessories')">+ Add Accessory</button>
         </div>
-        <table class="item-table">
-          <thead><tr><th>Name</th><th>Spec</th><th>Price</th><th>Featured</th><th></th></tr></thead>
-          <tbody id="accRows"></tbody>
-        </table>
+        <div class="table-wrap">
+          <table class="item-table">
+            <thead><tr><th>Name</th><th>Spec</th><th>Price</th><th>Featured</th><th></th></tr></thead>
+            <tbody id="accRows"></tbody>
+          </table>
+        </div>
       </div>
 
       <div class="publish-box">
