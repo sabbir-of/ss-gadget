@@ -1,0 +1,15 @@
+# Netlify configuration for SS Gadget & Exchange Shop
+# Static site — no build step needed. Files are served from the repo root.
+
+[build]
+  publish = "."
+  command = ""
+
+# Nice URLs / SPA-style fallbacks are not required (multi-page static site).
+# Basic security headers:
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "SAMEORIGIN"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
