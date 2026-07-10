@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shop Phones — SS Gadget & Exchange Shop</title>
+  <meta name="description" content="Browse new & used smartphones from all brands. Filter by brand, condition and price. Order on WhatsApp.">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <div id="header-root"></div>
+
+  <div class="page-hero">
+    <div class="container">
+      <h1 data-en="Shop Phones" data-bn="ফোন কিনুন">Shop Phones</h1>
+      <p data-en="New & used smartphones from every brand — order in seconds." data-bn="সকল ব্র্যান্ডের নতুন ও ব্যবহৃত ফোন — সহজেই অর্ডার করুন।">New &amp; used smartphones from every brand.</p>
+      <div class="breadcrumb"><a href="index.html" data-en="Home" data-bn="হোম">Home</a> / <span data-en="Shop" data-bn="শপ">Shop</span></div>
+    </div>
+  </div>
+
+  <section>
+    <div class="container">
+      <div class="shop-layout">
+        <!-- Filters -->
+        <aside class="filters" id="filterPanel">
+          <button class="btn btn-outline btn-sm btn-block" onclick="clearFilters()" style="margin-bottom:10px" data-en="Clear Filters" data-bn="ফিল্টার মুছুন">Clear Filters</button>
+          <h4 data-en="Search" data-bn="সার্চ">Search</h4>
+          <input class="form-control" id="searchInput" oninput="onSearchChange(this)" data-en-ph="Search phone…" data-bn-ph="ফোন খুঁজুন…" placeholder="Search phone…">
+          <h4 data-en="Condition" data-bn="কন্ডিশন">Condition</h4>
+          <label class="filter-opt"><input type="checkbox" data-cond value="new" onchange="onFilterChange(this,'condition')"><span data-en="New" data-bn="নতুন">New</span></label>
+          <label class="filter-opt"><input type="checkbox" data-cond value="used" onchange="onFilterChange(this,'condition')"><span data-en="Used" data-bn="ব্যবহৃত">Used</span></label>
+          <h4 data-en="Brand" data-bn="ব্র্যান্ড">Brand</h4>
+          <div id="brandFilters"></div>
+        </aside>
+
+        <!-- Products -->
+        <div>
+          <div class="shop-toolbar">
+            <div class="count"><b id="resultCount">0</b> <span data-en="phones found" data-bn="টি ফোন পাওয়া গেছে">phones found</span></div>
+            <div style="display:flex;gap:10px;align-items:center">
+              <button class="btn btn-outline btn-sm mobile-filter-btn" onclick="toggleFilters()" data-en="⚙ Filters" data-bn="⚙ ফিল্টার">⚙ Filters</button>
+              <select onchange="onSortChange(this)">
+                <option value="featured" data-en="Sort: Featured" data-bn="সাজান: ফিচার্ড">Sort: Featured</option>
+                <option value="low" data-en="Price: Low to High" data-bn="দাম: কম থেকে বেশি">Price: Low to High</option>
+                <option value="high" data-en="Price: High to Low" data-bn="দাম: বেশি থেকে কম">Price: High to Low</option>
+              </select>
+            </div>
+          </div>
+          <div class="product-grid" id="shopGrid"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="footer-root"></div>
+  <script src="assets/js/products.js"></script>
+  <script src="assets/js/main.js"></script>
+</body>
+</html>

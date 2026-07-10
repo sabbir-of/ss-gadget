@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin · SS Gadget & Exchange Shop</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+  <style>
+    body { background: var(--bg); }
+    .admin-top { background: var(--navy); color:#fff; padding:16px 0; position:sticky; top:0; z-index:50; box-shadow:var(--shadow); }
+    .admin-top .container { display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+    .admin-top .logo-mark { width:40px; height:40px; font-size:17px; }
+    .admin-top h1 { font-size:18px; margin-right:auto; }
+    .admin-wrap { max-width:1100px; margin:0 auto; padding:26px 20px 80px; }
+    .tabs { display:flex; gap:8px; margin-bottom:22px; flex-wrap:wrap; }
+    .tab-btn { padding:10px 20px; border-radius:999px; border:1.5px solid var(--line); background:#fff; font-weight:700; cursor:pointer; font-family:var(--font); color:var(--muted); }
+    .tab-btn.active { background:var(--blue); color:#fff; border-color:var(--blue); }
+    .panel { display:none; }
+    .panel.active { display:block; }
+    .bar { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:10px; }
+    .bar h2 { font-size:22px; color:var(--navy); }
+    .item-table { width:100%; border-collapse:collapse; background:#fff; border-radius:14px; overflow:hidden; box-shadow:var(--shadow-sm); }
+    .item-table th, .item-table td { text-align:left; padding:12px 14px; border-bottom:1px solid var(--line); font-size:14px; }
+    .item-table th { background:var(--bg); color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.5px; }
+    .item-table tr:last-child td { border-bottom:none; }
+    .tag { display:inline-block; padding:3px 10px; border-radius:999px; font-size:11px; font-weight:800; color:#fff; }
+    .tag.new { background:var(--success); } .tag.used { background:var(--accent); }
+    .row-actions { display:flex; gap:6px; }
+    .icon-btn { border:none; background:var(--bg); width:34px; height:34px; border-radius:8px; cursor:pointer; font-size:15px; }
+    .icon-btn:hover { background:#e2e8f5; }
+    .icon-btn.del:hover { background:#ffe2e8; }
+    /* modal */
+    .modal-bg { position:fixed; inset:0; background:rgba(13,27,62,.55); display:none; place-items:center; z-index:100; padding:20px; overflow:auto; }
+    .modal-bg.show { display:grid; }
+    .modal { background:#fff; border-radius:18px; padding:28px; max-width:560px; width:100%; box-shadow:var(--shadow-lg); }
+    .modal h3 { color:var(--navy); margin-bottom:18px; }
+    .banner { background:#e8f0ff; border:1px solid #c9dbff; color:#173a8a; padding:14px 16px; border-radius:12px; font-size:14px; margin-bottom:20px; }
+    .banner b { display:block; margin-bottom:2px; }
+    .publish-box { background:#fff; border:1px solid var(--line); border-radius:16px; padding:22px; margin-top:26px; box-shadow:var(--shadow-sm); }
+    .publish-box h3 { color:var(--navy); margin-bottom:6px; }
+    .publish-box p { color:var(--muted); font-size:14px; margin-bottom:16px; }
+    .step-list { counter-reset:s; margin:14px 0; }
+    .step-list li { list-style:none; counter-increment:s; position:relative; padding:8px 0 8px 40px; font-size:14.5px; }
+    .step-list li::before { content:counter(s); position:absolute; left:0; top:6px; width:26px; height:26px; background:var(--blue); color:#fff; border-radius:50%; display:grid; place-items:center; font-size:13px; font-weight:800; }
+    .gate { max-width:400px; margin:80px auto; background:#fff; padding:34px; border-radius:18px; box-shadow:var(--shadow); text-align:center; }
+    .gate .logo-mark { margin:0 auto 16px; width:56px; height:56px; }
+    code { background:var(--bg); padding:2px 7px; border-radius:6px; font-size:13px; }
+    .muted-note { font-size:12.5px; color:var(--muted); margin-top:8px; }
+  </style>
+</head>
+<body>
+  <!-- Passcode gate (cosmetic — real protection comes from not sharing this page's URL) -->
+  <div id="gate" class="gate">
+    <div class="logo-mark">SS</div>
+    <h3 style="color:var(--navy);margin-bottom:6px">Admin Login</h3>
+    <p style="color:var(--muted);font-size:14px;margin-bottom:18px">Enter the passcode to manage your shop content.</p>
+    <input id="passInput" class="form-control" type="password" placeholder="Passcode" style="margin-bottom:12px" onkeydown="if(event.key==='Enter')tryLogin()">
+    <button class="btn btn-primary btn-block" onclick="tryLogin()">Enter</button>
+    <p class="muted-note">Default passcode: <code>ssgadget</code> — change it in <code>admin.html</code> (ADMIN_PASS).</p>
+  </div>
+
+  <div id="app" style="display:none">
+    <div class="admin-top">
+      <div class="container">
+        <div class="logo-mark">SS</div>
+        <h1>Shop Admin Panel</h1>
+        <a href="index.html" target="_blank" class="btn btn-ghost btn-sm">🌐 View Site</a>
+        <button class="btn btn-accent btn-sm" onclick="openPublish()">⬇ Export / Publish</button>
+      </div>
+    </div>
+
+    <div class="admin-wrap">
+      <div class="banner">
+        <b>How this works</b>
+        Changes you make here are saved in this browser and instantly show on your site preview.
+        To make them public for everyone, click <b>Export / Publish</b> and replace the <code>products.js</code> file, then re-deploy.
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="phones" onclick="switchTab('phones')">📱 Phones</button>
+        <button class="tab-btn" data-tab="accessories" onclick="switchTab('accessories')">🎧 Accessories</button>
+      </div>
+
+      <!-- Phones -->
+      <div class="panel active" id="panel-phones">
+        <div class="bar">
+          <h2>Phones (<span id="phoneCount">0</span>)</h2>
+          <button class="btn btn-primary btn-sm" onclick="openEditor('phones')">+ Add Phone</button>
+        </div>
+        <table class="item-table">
+          <thead><tr><th>Name</th><th>Brand</th><th>Condition</th><th>Price</th><th>Featured</th><th></th></tr></thead>
+          <tbody id="phoneRows"></tbody>
+        </table>
+      </div>
+
+      <!-- Accessories -->
+      <div class="panel" id="panel-accessories">
+        <div class="bar">
+          <h2>Accessories (<span id="accCount">0</span>)</h2>
+          <button class="btn btn-primary btn-sm" onclick="openEditor('accessories')">+ Add Accessory</button>
+        </div>
+        <table class="item-table">
+          <thead><tr><th>Name</th><th>Spec</th><th>Price</th><th>Featured</th><th></th></tr></thead>
+          <tbody id="accRows"></tbody>
+        </table>
+      </div>
+
+      <div class="publish-box">
+        <h3>⬇ Export &amp; Publish</h3>
+        <p>Download your updated data file and put it live so all visitors see the changes.</p>
+        <button class="btn btn-accent" onclick="openPublish()">Export products.js</button>
+        <button class="btn btn-outline" onclick="resetData()" style="margin-left:8px">↺ Reset to defaults</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Editor modal -->
+  <div class="modal-bg" id="editorModal">
+    <div class="modal">
+      <h3 id="editorTitle">Add Item</h3>
+      <form id="editorForm">
+        <input type="hidden" name="id"><input type="hidden" name="_type">
+        <div class="form-row">
+          <div class="form-group"><label>Name <span class="req">*</span></label><input class="form-control" name="name" required placeholder="e.g. iPhone 15 Pro"></div>
+          <div class="form-group"><label>Brand <span class="req">*</span></label><input class="form-control" name="brand" required placeholder="e.g. Apple" list="brandList">
+            <datalist id="brandList"><option>Apple</option><option>Samsung</option><option>Xiaomi</option><option>Realme</option><option>Oppo</option><option>Vivo</option><option>OnePlus</option><option>Google</option><option>Motorola</option><option>Nokia</option><option>Accessory</option></datalist>
+          </div>
+        </div>
+        <div class="form-group"><label>Spec / Description</label><input class="form-control" name="spec" placeholder="e.g. 256GB · 8GB RAM · Used · Good"></div>
+        <div class="form-row">
+          <div class="form-group"><label>Price (৳) <span class="req">*</span></label><input class="form-control" type="number" name="price" required placeholder="98000"></div>
+          <div class="form-group"><label>Old price (৳) <span style="color:var(--muted);font-weight:400">optional</span></label><input class="form-control" type="number" name="old" placeholder="105000"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Condition</label>
+            <select class="form-control" name="condition"><option value="new">New</option><option value="used">Used</option></select>
+          </div>
+          <div class="form-group"><label>Icon / Emoji</label><input class="form-control" name="emoji" placeholder="📱" maxlength="4"></div>
+        </div>
+        <div class="form-group"><label>Photo URL <span style="color:var(--muted);font-weight:400">optional — leave blank to use emoji</span></label><input class="form-control" name="img" placeholder="assets/img/iphone15.jpg"></div>
+        <label class="filter-opt" style="margin:6px 0 18px"><input type="checkbox" name="featured"> Show as Featured (on home page)</label>
+        <div style="display:flex;gap:10px">
+          <button type="submit" class="btn btn-primary btn-block">Save</button>
+          <button type="button" class="btn btn-outline" onclick="closeEditor()">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Publish modal -->
+  <div class="modal-bg" id="publishModal">
+    <div class="modal">
+      <h3>⬇ Publish your changes</h3>
+      <p style="color:var(--muted);font-size:14px;margin-bottom:8px">Follow these steps to make your edits public:</p>
+      <ol class="step-list">
+        <li>Click <b>Download products.js</b> below.</li>
+        <li>Put the downloaded file into your site's <code>assets/js/</code> folder (replace the old one).</li>
+        <li>Re-deploy: on Netlify drag the folder again, or run <code>git add . &amp;&amp; git commit -m "update" &amp;&amp; git push</code>.</li>
+        <li>Done — your live site now shows the new content for everyone. 🎉</li>
+      </ol>
+      <div style="display:flex;gap:10px;margin-top:10px">
+        <button class="btn btn-accent btn-block" onclick="downloadData()">⬇ Download products.js</button>
+        <button class="btn btn-outline" onclick="document.getElementById('publishModal').classList.remove('show')">Close</button>
+      </div>
+      <p class="muted-note">Want edits to go live instantly without this step? Ask about upgrading to the online CMS (Decap) — see README.</p>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="assets/js/products.js"></script>
+  <script>
+    /* ---- Config ---- */
+    const ADMIN_PASS = "ssgadget"; // change this to your own passcode
+
+    /* ---- State ---- */
+    let data = load();
+    function load() {
+      try {
+        const s = localStorage.getItem("ssg_data");
+        if (s) { const d = JSON.parse(s); return { phones: d.phones || clone(PHONES), accessories: d.accessories || clone(ACCESSORIES) }; }
+      } catch (e) {}
+      return { phones: clone(PHONES), accessories: clone(ACCESSORIES) };
+    }
+    function clone(x) { return JSON.parse(JSON.stringify(x)); }
+    function save() { localStorage.setItem("ssg_data", JSON.stringify(data)); render(); }
+
+    /* ---- Login gate ---- */
+    if (sessionStorage.getItem("ssg_admin") === "1") showApp();
+    function tryLogin() {
+      if (document.getElementById("passInput").value === ADMIN_PASS) { sessionStorage.setItem("ssg_admin", "1"); showApp(); }
+      else toast("Wrong passcode");
+    }
+    function showApp() { document.getElementById("gate").style.display = "none"; document.getElementById("app").style.display = "block"; render(); }
+
+    /* ---- Tabs ---- */
+    function switchTab(t) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === t));
+      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+      document.getElementById("panel-" + t).classList.add("active");
+    }
+
+    /* ---- Render tables ---- */
+    const money = n => "৳" + Number(n || 0).toLocaleString("en-BD");
+    function render() {
+      const pr = document.getElementById("phoneRows");
+      pr.innerHTML = data.phones.map((p, i) => `
+        <tr>
+          <td><b>${esc(p.name)}</b><br><span style="color:var(--muted);font-size:12px">${esc(p.spec || "")}</span></td>
+          <td>${esc(p.brand)}</td>
+          <td><span class="tag ${p.condition}">${(p.condition||"new").toUpperCase()}</span></td>
+          <td>${money(p.price)}${p.old ? `<br><span style="color:var(--muted);font-size:12px;text-decoration:line-through">${money(p.old)}</span>` : ""}</td>
+          <td>${p.featured ? "⭐" : "—"}</td>
+          <td><div class="row-actions"><button class="icon-btn" onclick="edit('phones',${i})">✏️</button><button class="icon-btn del" onclick="del('phones',${i})">🗑️</button></div></td>
+        </tr>`).join("") || `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px">No phones yet. Click “Add Phone”.</td></tr>`;
+      document.getElementById("phoneCount").textContent = data.phones.length;
+
+      const ar = document.getElementById("accRows");
+      ar.innerHTML = data.accessories.map((p, i) => `
+        <tr>
+          <td><b>${esc(p.name)}</b></td>
+          <td style="color:var(--muted)">${esc(p.spec || "")}</td>
+          <td>${money(p.price)}${p.old ? `<br><span style="color:var(--muted);font-size:12px;text-decoration:line-through">${money(p.old)}</span>` : ""}</td>
+          <td>${p.featured ? "⭐" : "—"}</td>
+          <td><div class="row-actions"><button class="icon-btn" onclick="edit('accessories',${i})">✏️</button><button class="icon-btn del" onclick="del('accessories',${i})">🗑️</button></div></td>
+        </tr>`).join("") || `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px">No accessories yet. Click “Add Accessory”.</td></tr>`;
+      document.getElementById("accCount").textContent = data.accessories.length;
+    }
+    function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c])); }
+
+    /* ---- Editor ---- */
+    let editType = "phones", editIndex = -1;
+    function openEditor(type) { editType = type; editIndex = -1; fillForm({ condition:"new", emoji: type==="accessories"?"🎧":"📱" }); document.getElementById("editorTitle").textContent = type === "phones" ? "Add Phone" : "Add Accessory"; document.getElementById("editorModal").classList.add("show"); }
+    function edit(type, i) { editType = type; editIndex = i; fillForm(data[type][i]); document.getElementById("editorTitle").textContent = "Edit Item"; document.getElementById("editorModal").classList.add("show"); }
+    function fillForm(item) {
+      const f = document.getElementById("editorForm");
+      f.name.value = item.name || ""; f.brand.value = item.brand || ""; f.spec.value = item.spec || "";
+      f.price.value = item.price || ""; f.old.value = item.old || ""; f.condition.value = item.condition || "new";
+      f.emoji.value = item.emoji || ""; f.img.value = item.img || ""; f.featured.checked = !!item.featured; f.id.value = item.id || "";
+    }
+    function closeEditor() { document.getElementById("editorModal").classList.remove("show"); }
+    document.getElementById("editorForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const f = e.target;
+      const item = {
+        id: f.id.value ? Number(f.id.value) : nextId(),
+        name: f.name.value.trim(), brand: f.brand.value.trim(), spec: f.spec.value.trim(),
+        price: Number(f.price.value), old: f.old.value ? Number(f.old.value) : undefined,
+        condition: f.condition.value, emoji: f.emoji.value.trim() || "📱", featured: f.featured.checked,
+      };
+      if (f.img.value.trim()) item.img = f.img.value.trim();
+      if (item.old === undefined) delete item.old;
+      if (editIndex >= 0) data[editType][editIndex] = item; else data[editType].push(item);
+      save(); closeEditor(); toast("Saved ✓");
+    });
+    function nextId() { const all = [...data.phones, ...data.accessories].map(x => x.id || 0); return (Math.max(0, ...all) + 1); }
+    function del(type, i) { if (confirm("Delete “" + data[type][i].name + "”?")) { data[type].splice(i, 1); save(); toast("Deleted"); } }
+
+    /* ---- Publish / export ---- */
+    function openPublish() { document.getElementById("publishModal").classList.add("show"); }
+    function downloadData() {
+      const js =
+`/* ===========================================================
+   Product & accessory data for SS Gadget & Exchange Shop
+   Generated by the Admin panel. Prices in Bangladeshi Taka (৳).
+   =========================================================== */
+
+const PHONES = ${JSON.stringify(data.phones, null, 2)};
+
+const ACCESSORIES = ${JSON.stringify(data.accessories, null, 2)};
+
+const REPAIR_SERVICES = ${JSON.stringify(typeof REPAIR_SERVICES !== "undefined" ? REPAIR_SERVICES : [], null, 2)};
+`;
+      const blob = new Blob([js], { type: "text/javascript" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = "products.js"; a.click();
+      URL.revokeObjectURL(a.href);
+      toast("Downloaded products.js ✓");
+    }
+    function resetData() { if (confirm("Reset all content back to the original defaults? Your edits in this browser will be cleared.")) { localStorage.removeItem("ssg_data"); data = load(); render(); toast("Reset to defaults"); } }
+
+    /* ---- Toast ---- */
+    let tT;
+    function toast(m) { const el = document.getElementById("toast"); el.textContent = m; el.classList.add("show"); clearTimeout(tT); tT = setTimeout(() => el.classList.remove("show"), 2200); }
+
+    /* close modals on backdrop click */
+    document.querySelectorAll(".modal-bg").forEach(m => m.addEventListener("click", e => { if (e.target === m) m.classList.remove("show"); }));
+  </script>
+</body>
+</html>
