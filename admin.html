@@ -46,6 +46,13 @@
     .gate .logo-mark { margin:0 auto 16px; width:56px; height:56px; }
     code { background:var(--bg); padding:2px 7px; border-radius:6px; font-size:13px; }
     .muted-note { font-size:12.5px; color:var(--muted); margin-top:8px; }
+    /* photo upload */
+    .photo-upload { display:flex; gap:14px; align-items:flex-start; }
+    .photo-preview { width:96px; height:96px; border-radius:12px; border:1.5px dashed #c5d0e6; background:var(--bg); display:grid; place-items:center; overflow:hidden; flex-shrink:0; font-size:28px; color:var(--muted); }
+    .photo-preview img { width:100%; height:100%; object-fit:cover; }
+    .photo-upload-actions { display:flex; flex-direction:column; gap:8px; }
+    .thumb-cell { width:46px; height:46px; border-radius:8px; object-fit:cover; background:var(--bg); border:1px solid var(--line); }
+    .thumb-cell.emoji { display:grid; place-items:center; font-size:22px; }
   </style>
 </head>
 <body>
@@ -137,7 +144,21 @@
           </div>
           <div class="form-group"><label>Icon / Emoji</label><input class="form-control" name="emoji" placeholder="📱" maxlength="4"></div>
         </div>
-        <div class="form-group"><label>Photo URL <span style="color:var(--muted);font-weight:400">optional — leave blank to use emoji</span></label><input class="form-control" name="img" placeholder="assets/img/iphone15.jpg"></div>
+        <div class="form-group">
+          <label>Phone Photo <span style="color:var(--muted);font-weight:400">— upload from your device (recommended)</span></label>
+          <div class="photo-upload">
+            <div class="photo-preview" id="imgPreview"><span>📷</span></div>
+            <div class="photo-upload-actions">
+              <label class="btn btn-primary btn-sm" style="cursor:pointer;margin:0">
+                📁 Choose Photo
+                <input type="file" accept="image/*" id="photoFile" style="display:none" onchange="onPhotoPick(this)">
+              </label>
+              <button type="button" class="btn btn-outline btn-sm" onclick="removePhoto()">✖ Remove</button>
+              <p class="muted-note" style="margin:2px 0 0">Auto-resized &amp; optimized. JPG/PNG.</p>
+            </div>
+          </div>
+          <input class="form-control" name="imgUrl" placeholder="…or paste an image URL instead (optional)" oninput="onUrlInput(this)" style="margin-top:10px">
+        </div>
         <label class="filter-opt" style="margin:6px 0 18px"><input type="checkbox" name="featured"> Show as Featured (on home page)</label>
         <div style="display:flex;gap:10px">
           <button type="submit" class="btn btn-primary btn-block">Save</button>
@@ -183,7 +204,15 @@
       return { phones: clone(PHONES), accessories: clone(ACCESSORIES) };
     }
     function clone(x) { return JSON.parse(JSON.stringify(x)); }
-    function save() { localStorage.setItem("ssg_data", JSON.stringify(data)); render(); }
+    function save() {
+      try {
+        localStorage.setItem("ssg_data", JSON.stringify(data));
+      } catch (e) {
+        // localStorage is ~5MB; lots of embedded photos can exceed it.
+        toast("⚠ Browser storage full — click Export to save your photos to a file.");
+      }
+      render();
+    }
 
     /* ---- Login gate ---- */
     if (sessionStorage.getItem("ssg_admin") === "1") showApp();
@@ -206,7 +235,10 @@
       const pr = document.getElementById("phoneRows");
       pr.innerHTML = data.phones.map((p, i) => `
         <tr>
-          <td><b>${esc(p.name)}</b><br><span style="color:var(--muted);font-size:12px">${esc(p.spec || "")}</span></td>
+          <td style="display:flex;gap:10px;align-items:center">
+            ${p.img ? `<img class="thumb-cell" src="${p.img}" alt="">` : `<div class="thumb-cell emoji">${p.emoji || "📱"}</div>`}
+            <div><b>${esc(p.name)}</b><br><span style="color:var(--muted);font-size:12px">${esc(p.spec || "")}</span></div>
+          </td>
           <td>${esc(p.brand)}</td>
           <td><span class="tag ${p.condition}">${(p.condition||"new").toUpperCase()}</span></td>
           <td>${money(p.price)}${p.old ? `<br><span style="color:var(--muted);font-size:12px;text-decoration:line-through">${money(p.old)}</span>` : ""}</td>
@@ -218,7 +250,10 @@
       const ar = document.getElementById("accRows");
       ar.innerHTML = data.accessories.map((p, i) => `
         <tr>
-          <td><b>${esc(p.name)}</b></td>
+          <td style="display:flex;gap:10px;align-items:center">
+            ${p.img ? `<img class="thumb-cell" src="${p.img}" alt="">` : `<div class="thumb-cell emoji">${p.emoji || "🎧"}</div>`}
+            <b>${esc(p.name)}</b>
+          </td>
           <td style="color:var(--muted)">${esc(p.spec || "")}</td>
           <td>${money(p.price)}${p.old ? `<br><span style="color:var(--muted);font-size:12px;text-decoration:line-through">${money(p.old)}</span>` : ""}</td>
           <td>${p.featured ? "⭐" : "—"}</td>
@@ -229,16 +264,69 @@
     function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c])); }
 
     /* ---- Editor ---- */
-    let editType = "phones", editIndex = -1;
+    let editType = "phones", editIndex = -1, currentImg = "";
     function openEditor(type) { editType = type; editIndex = -1; fillForm({ condition:"new", emoji: type==="accessories"?"🎧":"📱" }); document.getElementById("editorTitle").textContent = type === "phones" ? "Add Phone" : "Add Accessory"; document.getElementById("editorModal").classList.add("show"); }
     function edit(type, i) { editType = type; editIndex = i; fillForm(data[type][i]); document.getElementById("editorTitle").textContent = "Edit Item"; document.getElementById("editorModal").classList.add("show"); }
     function fillForm(item) {
       const f = document.getElementById("editorForm");
       f.name.value = item.name || ""; f.brand.value = item.brand || ""; f.spec.value = item.spec || "";
       f.price.value = item.price || ""; f.old.value = item.old || ""; f.condition.value = item.condition || "new";
-      f.emoji.value = item.emoji || ""; f.img.value = item.img || ""; f.featured.checked = !!item.featured; f.id.value = item.id || "";
+      f.emoji.value = item.emoji || ""; f.featured.checked = !!item.featured; f.id.value = item.id || "";
+      currentImg = item.img || "";
+      f.imgUrl.value = (currentImg && !currentImg.startsWith("data:")) ? currentImg : "";
+      const pf = document.getElementById("photoFile"); if (pf) pf.value = "";
+      setPreview(currentImg);
     }
     function closeEditor() { document.getElementById("editorModal").classList.remove("show"); }
+
+    /* ---- Photo upload (resize + compress -> embedded data URL) ---- */
+    function setPreview(src) {
+      const el = document.getElementById("imgPreview");
+      el.innerHTML = src ? `<img src="${src}" alt="preview">` : `<span>📷</span>`;
+    }
+    async function onPhotoPick(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      if (!/^image\//.test(file.type)) { toast("Please choose an image file"); return; }
+      if (file.size > 15 * 1024 * 1024) { toast("Image too big (max 15MB)"); return; }
+      toast("Processing photo…");
+      try {
+        currentImg = await fileToDataURL(file, 720, 0.82);
+        document.getElementById("editorForm").imgUrl.value = "";
+        setPreview(currentImg);
+        toast("Photo added ✓");
+      } catch (e) { toast("Could not read that image"); }
+    }
+    function onUrlInput(input) { currentImg = input.value.trim(); setPreview(currentImg); }
+    function removePhoto() {
+      currentImg = "";
+      document.getElementById("photoFile").value = "";
+      document.getElementById("editorForm").imgUrl.value = "";
+      setPreview("");
+    }
+    function fileToDataURL(file, maxDim, quality) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("read"));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("decode"));
+          img.onload = () => {
+            let { width: w, height: h } = img;
+            if (w > h && w > maxDim) { h = Math.round(h * maxDim / w); w = maxDim; }
+            else if (h > maxDim) { w = Math.round(w * maxDim / h); h = maxDim; }
+            const c = document.createElement("canvas");
+            c.width = w; c.height = h;
+            const ctx = c.getContext("2d");
+            ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, w, h); // flatten transparency for JPEG
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(c.toDataURL("image/jpeg", quality));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
     document.getElementById("editorForm").addEventListener("submit", e => {
       e.preventDefault();
       const f = e.target;
@@ -248,7 +336,7 @@
         price: Number(f.price.value), old: f.old.value ? Number(f.old.value) : undefined,
         condition: f.condition.value, emoji: f.emoji.value.trim() || "📱", featured: f.featured.checked,
       };
-      if (f.img.value.trim()) item.img = f.img.value.trim();
+      if (currentImg) item.img = currentImg;
       if (item.old === undefined) delete item.old;
       if (editIndex >= 0) data[editType][editIndex] = item; else data[editType].push(item);
       save(); closeEditor(); toast("Saved ✓");
